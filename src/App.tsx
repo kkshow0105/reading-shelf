@@ -6,7 +6,6 @@ import { accessMessage, isInvalidSession, errorCode } from './data/auth/policies
 import { ReadingDrafts } from './data/books/model'
 import { getSupabaseClient } from './lib/supabase'
 import { LoginPage } from './pages/LoginPage'
-import { HouseholdBootstrapPage } from './pages/HouseholdBootstrapPage'
 import { Header } from './components/Header'
 import { BooksWorkspace } from './components/BooksWorkspace'
 import { Button } from './components/ui/button'
@@ -42,7 +41,6 @@ function HouseholdArea({ theme, onTheme, drafts }: { theme: Theme; onTheme: (the
     })
     return () => { live.current = false; ++requestRevision.current }
   }, [userId, attempt])
-  useEffect(() => { if (ready && !household) window.history.replaceState(null, '', `${window.location.pathname}#/setup`) }, [ready, household])
   const exit = async () => {
     if (logoutBusy) return
     if (drafts.hasUser(userId)) { setLogoutError('本次会话还有未保存草稿，请先打开书架处理草稿。'); return }
@@ -53,11 +51,8 @@ function HouseholdArea({ theme, onTheme, drafts }: { theme: Theme; onTheme: (the
   return <>
     <Header profiles={[]} theme={theme} onTheme={onTheme} onNavigate={() => {}} onLogout={() => void exit()} logoutBusy={logoutBusy} />
     {logoutError && <p className="page-shell access-error" role="alert">{logoutError}</p>}
-    {error || !ready ? <AccessStatus message={error ?? undefined} retry={() => setAttempt(value => value + 1)} /> : <HouseholdBootstrapPage onCreate={async (name, names) => {
-      const revision = requestRevision.current
-      const result = await createHouseholdService(getSupabaseClient()).bootstrap(userId, name, names)
-      if (live.current && revision === requestRevision.current) { window.history.replaceState(null, '', `${window.location.pathname}#/profiles`); adopt(result) }
-    }} />}
+    {error || !ready ? <AccessStatus message={error ?? undefined} retry={() => setAttempt(value => value + 1)} />
+      : <AccessStatus message="当前账号尚未获得书房访问权限，请联系管理员。" />}
   </>
 }
 function AuthenticatedApp() {

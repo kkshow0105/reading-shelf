@@ -1,7 +1,7 @@
 import { DataAccessError, uuid } from './contracts.ts'
 import type { BookScope, OriginalCover } from './contracts.ts'
 
-export const COVER_BUCKET = 'book-covers'
+export const COVER_BUCKET = 'reading-shelf-covers'
 export const MAX_COVER_BYTES = 10 * 1024 * 1024
 export const coverMimeExtensions = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' } as const
 export function coverPath(scope: BookScope, mimeType: string, imageId: string) {

@@ -1,5 +1,4 @@
-import type { SupabaseClient } from '@supabase/supabase-js'
-import type { Database } from './database.types.ts'
+import type { ShelfClient } from '../../lib/supabase.ts'
 import type { BookScope, OriginalCover } from './contracts.ts'
 import { DataAccessError } from './contracts.ts'
 import { COVER_BUCKET, assertCoverPath, coverPath } from './cover-path.ts'
@@ -7,7 +6,7 @@ import { validateOriginalFile } from '../covers/files.ts'
 import { COVER_URL_TTL_SECONDS } from '../covers/url-cache.ts'
 import { createRepositories, checkApiError } from './repositories.ts'
 
-export function createCoverService(client: SupabaseClient<Database>) {
+export function createCoverService(client: ShelfClient) {
   return {
     async uploadOriginalCover(scope: BookScope, file: File): Promise<OriginalCover> {
       const path = coverPath(scope, file.type, crypto.randomUUID())

@@ -1,6 +1,6 @@
-import type { SupabaseClient, AuthChangeEvent, Session } from '@supabase/supabase-js'
-import type { Database } from '../remote/database.types.ts'
-import { AccessError, bootstrapInput, recoverBootstrap, availableProfiles, isInvalidSession } from './policies.ts'
+import type { AuthChangeEvent, Session } from '@supabase/supabase-js'
+import type { ShelfClient } from '../../lib/supabase.ts'
+import { AccessError, availableProfiles, isInvalidSession } from './policies.ts'
 import { createRepositories } from '../remote/repositories.ts'
 import type { StoredProfile } from '../remote/contracts.ts'
 
@@ -8,7 +8,7 @@ export interface HouseholdAccess { id: string; name: string; profiles: StoredPro
 function fail(error: { code?: string; message?: string } | null) {
   if (error) throw new AccessError(error.message === 'already_initialized' ? 'already_initialized' : error.code || 'network_error')
 }
-export function createAuthService(client: SupabaseClient<Database>) {
+export function createAuthService(client: ShelfClient) {
   return {
     async signInWithPassword(email: string, password: string) {
       const { data, error } = await client.auth.signInWithPassword({ email: email.trim(), password })
@@ -35,7 +35,7 @@ export function createAuthService(client: SupabaseClient<Database>) {
     },
   }
 }
-export function createHouseholdService(client: SupabaseClient<Database>) {
+export function createHouseholdService(client: ShelfClient) {
   async function load(userId: string): Promise<HouseholdAccess | null> {
     const members = await client.from('household_members').select('household_id').eq('user_id', userId)
     fail(members.error)
@@ -48,14 +48,5 @@ export function createHouseholdService(client: SupabaseClient<Database>) {
     const profiles = await createRepositories(client, id).profiles.listProfiles()
     return { ...result.data, profiles: availableProfiles(profiles, id) }
   }
-  return {
-    load,
-    async bootstrap(userId: string, name: string, names: string[]) {
-      const input = bootstrapInput(name, names)
-      return recoverBootstrap(async () => {
-        const { error } = await client.rpc('bootstrap_household', { p_household_name: input.name, p_profile_names: input.names })
-        fail(error)
-      }, () => load(userId))
-    },
-  }
+  return { load }
 }

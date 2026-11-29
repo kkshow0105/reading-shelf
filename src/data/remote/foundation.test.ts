@@ -4,7 +4,7 @@ import { createClient } from '@supabase/supabase-js'
 import type { Database } from './database.types.ts'
 import { readFileSync } from 'node:fs'
 import { blankDraft } from '../../lib/books.ts'
-import { readSupabaseConfig } from '../../lib/supabase-config.ts'
+import { readSupabaseConfig, SHELF_SUPABASE_ORIGIN } from '../../lib/supabase-config.ts'
 import { statusToDatabase, fromDatabaseStatus, draftColumns, assertPosition } from './contracts.ts'
 import { coverPath, assertCoverPath } from './cover-path.ts'
 import { mapBook, mapProfile } from './mappers.ts'
@@ -129,6 +129,7 @@ test('原图上传不覆盖、不转换；替换冲突仍保留旧新原图', as
   assert.equal(result.result.kind, 'conflict')
   assert.equal(result.uploadedCover.filename, '原封面.png')
   const upload = f.requests.find(r => r.url.pathname.includes('/storage/'))!
+  assert.match(upload.url.pathname, /^\/storage\/v1\/object\/reading-shelf-covers\//)
   assert.equal(new Headers(upload.init.headers).get('x-upsert'), 'false')
   assert.ok(upload.init.body instanceof FormData)
   const uploaded = (upload.init.body as FormData).get('') as File
@@ -148,10 +149,11 @@ test('上传失败不更新书籍；伪图片头在请求前拒绝', async () =>
 test('环境缺失、占位符和高权限 key 拒绝；错误不回显密钥', () => {
   assert.throws(() => readSupabaseConfig({}))
   assert.throws(() => readSupabaseConfig({ VITE_SUPABASE_URL: 'https://YOUR_PROJECT_REF.supabase.co', VITE_SUPABASE_PUBLISHABLE_KEY: 'YOUR_PUBLISHABLE_KEY' }))
-  for (const key of ['sb_secret_fixture', `a.${btoa(JSON.stringify({ role: 'service_role' }))}.b`]) {
-    assert.throws(() => readSupabaseConfig({ VITE_SUPABASE_URL: 'https://fixture.supabase.co', VITE_SUPABASE_PUBLISHABLE_KEY: key }), e => e instanceof Error && !e.message.includes(key))
+  for (const key of ['sb_secret_fixture', ...['anon', 'service_role'].map(role => `a.${btoa(JSON.stringify({ role }))}.b`)]) {
+    assert.throws(() => readSupabaseConfig({ VITE_SUPABASE_URL: SHELF_SUPABASE_ORIGIN, VITE_SUPABASE_PUBLISHABLE_KEY: key }), e => e instanceof Error && !e.message.includes(key))
   }
-  assert.equal(readSupabaseConfig({ VITE_SUPABASE_URL: 'https://fixture.supabase.co', VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_test' }).url, 'https://fixture.supabase.co')
+  assert.throws(() => readSupabaseConfig({ VITE_SUPABASE_URL: 'https://fixture.supabase.co', VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_test' }))
+  assert.equal(readSupabaseConfig({ VITE_SUPABASE_URL: `${SHELF_SUPABASE_ORIGIN}/`, VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_test' }).url, SHELF_SUPABASE_ORIGIN)
 })
 test('migration 安全静态检查（不是实际 RLS 执行）', () => {
   const schema = readFileSync(new URL('../../../supabase/migrations/20261005000100_reading_shelf_foundation.sql', import.meta.url), 'utf8')

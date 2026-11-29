@@ -1,4 +1,4 @@
-import type { SupabaseClient } from '@supabase/supabase-js'
+import type { ShelfClient } from '../../lib/supabase.ts'
 import type { Database } from '../remote/database.types.ts'
 import { checkApiError } from '../remote/repositories.ts'
 import { uuid } from '../remote/contracts.ts'
@@ -10,7 +10,7 @@ import { validateStructured } from './validation.ts'
 export type ProfileRow = Database['public']['Tables']['profiles']['Row']
 export type BookRow = Database['public']['Tables']['books']['Row']
 export interface BackupObject { path: string; profileId: string; bookId: string; size: number; mimeType: CoverMime }
-export function createBackupRepository(client: SupabaseClient<Database>, householdId: string) {
+export function createBackupRepository(client: ShelfClient, householdId: string) {
   uuid(householdId)
   async function profiles() {
     const { data, error } = await client.from('profiles').select('*').eq('household_id', householdId).order('sort_order').order('id')

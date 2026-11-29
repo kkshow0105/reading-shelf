@@ -1,4 +1,4 @@
-import type { SupabaseClient } from '@supabase/supabase-js'
+import type { ShelfClient } from '../../lib/supabase.ts'
 import type { Database } from './database.types.ts'
 import type { BookDraft } from '../../types/index.ts'
 import { DataAccessError, draftColumns, revision, text, uuid } from './contracts.ts'
@@ -10,7 +10,7 @@ export function checkApiError(error: { code?: string; message?: string } | null)
   if (error) throw new DataAccessError(error.code || 'request_failed', '数据请求失败；保留输入后重试。')
 }
 // Household is locked into each repository instance, never taken from mutable UI state.
-export function createRepositories(client: SupabaseClient<Database>, householdId: string) {
+export function createRepositories(client: ShelfClient, householdId: string) {
   uuid(householdId)
   const bookQuery = () => client.from('books').select('*').eq('household_id', householdId)
   const write = async (id: string, profileId: string, previousUpdatedAt: string, columns: Database['public']['Tables']['books']['Update'], deleted = false): Promise<MutationResult> => {
